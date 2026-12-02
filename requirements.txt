@@ -1,0 +1,3 @@
+ultralytics>=8.4
+gradio>=4
+pillow

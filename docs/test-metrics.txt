@@ -1,0 +1,14 @@
+model: models/final.pt (base yolo26s.pt, imgsz 1024) | ngưỡng: 0.15 (chọn trên val, max F1) | IoU khớp: 0.5
+mAP50 = 0.272, mAP50-95 = 0.217  (Ultralytics, toàn bộ test)
+[all] n_img=227  Precision = 0.307, Recall = 0.429, F1 = 0.358, sai_so_dem_moi_anh = 3.01  (TP=251 FP=566 FN=334)
+[taco] n_img=227  Precision = 0.307, Recall = 0.429, F1 = 0.358, sai_so_dem_moi_anh = 3.01  (TP=251 FP=566 FN=334)
+
+Theo lớp (all):
+            TP   FP   FN      P      R
+nhua       157  217  142  0.420  0.525
+giay        16   41   52  0.281  0.235
+kim_loai    23   50   23  0.315  0.500
+thuy_tinh    2    6   37  0.250  0.051
+khac        53  252   80  0.174  0.398
+
+Kết quả test: F1 = 0.358

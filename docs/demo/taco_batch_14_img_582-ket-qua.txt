@@ -1,0 +1,10 @@
+Ảnh: taco_batch_14_img_582.jpg | ngưỡng 0.15 | imgsz 1024
+
+Thấy 9 món: 6 bỏ thùng TÁI CHẾ, 3 bỏ thùng CÒN LẠI.
+
+- 6 × Nhựa → thùng TÁI CHẾ (tráng sạch, bóp dẹt)
+- 3 × Khác → thùng CÒN LẠI (pin, bóng đèn mang tới điểm thu gom riêng)
+
+⚠ 2 món model không chắc (conf < 0.30): nhìn lại trước khi bỏ.
+
+Lưu ý: model hay bỏ sót thuỷ tinh và vật rất nhỏ (đầu lọc, khoen lon).

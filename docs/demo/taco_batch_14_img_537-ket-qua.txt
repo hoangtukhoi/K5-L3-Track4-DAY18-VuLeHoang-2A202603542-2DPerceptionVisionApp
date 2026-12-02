@@ -1,0 +1,7 @@
+Ảnh: taco_batch_14_img_537.jpg | ngưỡng 0.15 | imgsz 1024
+
+Thấy 2 món: 2 bỏ thùng TÁI CHẾ, 0 bỏ thùng CÒN LẠI.
+
+- 2 × Kim loại → thùng TÁI CHẾ (lon, nắp, giấy bạc)
+
+Lưu ý: model hay bỏ sót thuỷ tinh và vật rất nhỏ (đầu lọc, khoen lon).

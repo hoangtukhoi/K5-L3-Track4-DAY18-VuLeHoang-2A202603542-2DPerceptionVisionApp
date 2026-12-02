@@ -1,0 +1,61 @@
+taco_class,app_class,n_boxes
+Other carton,giay,93
+Normal paper,giay,82
+Paper cup,giay,67
+Corrugated carton,giay,64
+Drink carton,giay,45
+Meal carton,giay,30
+Paper bag,giay,27
+Magazine paper,giay,12
+Wrapping paper,giay,12
+Egg carton,giay,11
+Toilet tube,giay,5
+Paper straw,giay,4
+Pizza box,giay,3
+Cigarette,khac,667
+Unlabeled litter,khac,517
+Styrofoam piece,khac,112
+Tissues,khac,42
+Crisp packet,khac,39
+Rope & strings,khac,29
+Foam food container,khac,15
+Foam cup,khac,13
+Food waste,khac,8
+Shoe,khac,7
+Squeezable tube,khac,7
+Aluminium blister pack,khac,6
+Plastic glooves,khac,4
+Battery,khac,2
+Carded blister pack,khac,1
+Plastified paper bag,khac,0
+Drink can,kim_loai,229
+Pop tab,kim_loai,99
+Metal bottle cap,kim_loai,80
+Aluminium foil,kim_loai,62
+Food Can,kim_loai,34
+Scrap metal,kim_loai,20
+Aerosol,kim_loai,10
+Metal lid,kim_loai,10
+Plastic film,nhua,451
+Clear plastic bottle,nhua,285
+Other plastic,nhua,273
+Other plastic wrapper,nhua,260
+Plastic bottle cap,nhua,209
+Plastic straw,nhua,157
+Disposable plastic cup,nhua,104
+Plastic lid,nhua,77
+Single-use carrier bag,nhua,61
+Other plastic bottle,nhua,50
+Disposable food container,nhua,38
+Plastic utensils,nhua,37
+Garbage bag,nhua,31
+Spread tub,nhua,9
+Other plastic container,nhua,6
+Six pack rings,nhua,5
+Tupperware,nhua,4
+Polypropylene bag,nhua,3
+Other plastic cup,nhua,2
+Broken glass,thuy_tinh,138
+Glass bottle,thuy_tinh,104
+Glass cup,thuy_tinh,6
+Glass jar,thuy_tinh,6
