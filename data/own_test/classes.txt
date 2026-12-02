@@ -1,0 +1,5 @@
+nhua
+giay
+kim_loai
+thuy_tinh
+khac

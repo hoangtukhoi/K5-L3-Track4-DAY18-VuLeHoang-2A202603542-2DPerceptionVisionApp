@@ -2,40 +2,37 @@
 
 ## 1. Ý tưởng
 
-Ở căng tin trường giờ có mấy thùng rác phân loại đặt cạnh nhau, nhưng mình để ý là phần lớn mọi người (kể cả mình) đứng trước thùng vẫn không chắc cái ly nhựa còn dính trà sữa hay hộp giấy tráng nhựa thì bỏ vào đâu, cuối cùng bỏ đại. ThungNao là một app nhỏ cho đúng tình huống đó: chụp đống rác từ trên xuống, app khoanh từng món, xếp vào 5 loại (nhựa, giấy, kim loại, thuỷ tinh, khác), đếm lại rồi nói bao nhiêu món bỏ thùng tái chế, bao nhiêu món bỏ thùng còn lại. Món nào model không chắc thì app nhắc người dùng nhìn lại.
+**Người dùng:** sinh viên ở căng tin, ký túc xá, không chắc món rác nào bỏ thùng nào.
+**App:** chụp đống rác từ trên xuống → phát hiện từng món, xếp vào 5 loại (`nhua`, `giay`, `kim_loai`, `thuy_tinh`, `khac`) → đếm và chỉ số món bỏ thùng TÁI CHẾ / CÒN LẠI; món model không chắc được đánh dấu để kiểm tra lại.
 
-Trước khi train, mình đặt ra hai con số để tự hỏi "app này có dùng được không", đo trên tập test ở đúng ngưỡng app dùng:
+**Tiêu chí "dùng được"** (đặt trước khi train; đo trên test ở ngưỡng app dùng, ghép box cùng lớp với IoU ≥ 0.5):
+- F1 ≥ 0.6: bỏ sót hay báo nhầm đều dẫn tới bỏ sai thùng, nên cân bằng P và R.
+- Sai số đếm ≤ 1 món/ảnh (tổng |đếm dự đoán − đếm thật| qua 5 loại).
 
-- F1 ≥ 0.6. Mình chọn F1 chứ không ưu tiên riêng precision hay recall vì bỏ sót một món hay báo nhầm một món thì người dùng đều bỏ sai thùng như nhau.
-- Sai số đếm ≤ 1 món mỗi ảnh, tức là cộng chênh lệch giữa số món app đếm và số món thật qua cả 5 loại.
-
- Kết quả: chưa đạt. F1 trên test là 0.358 và app đếm lệch trung bình 3 món mỗi ảnh (chi tiết ở mục 4). Với bản hiện tại, app chỉ nên dùng như một gợi ý, người dùng vẫn phải nhìn lại.
+**Kết quả: chưa đạt.** F1 = 0.358 trên test TACO và 0.366 trên tập ảnh web; sai số đếm khoảng 3 món/ảnh ở cả hai tập (mục 4). Bản hiện tại chỉ dùng được như gợi ý, người dùng cần kiểm tra lại.
 
 ## 2. Dữ liệu (data card)
 
-**Nguồn.** Mình dùng TACO (Trash Annotations in Context, Proença & Simões 2020, <http://tacodataset.org>), giấy phép CC BY 4.0. TACO có 1500 ảnh rác chụp ngoài trời (vỉa hè, bãi cỏ, bãi biển...), 4784 box, 60 lớp, do nhóm tác giả gán tay. Bản mình tải về là bản đã chuyển sang định dạng YOLO nằm trong output của notebook Kaggle `ossamaelhakk/taco-trash-dataset-d-tection-segmentation`. Ảnh và box đều là tải về, mình không tự gán nhãn ảnh nào.
+| | |
+|---|---|
+| Train / val / test | TACO (Proença & Simões 2020, <http://tacodataset.org>, **CC BY 4.0**): 1500 ảnh rác ngoài trời, 4784 box, 60 lớp, nhãn gốc gán tay. Bản YOLO lấy từ output notebook Kaggle `ossamaelhakk/taco-trash-dataset-d-tection-segmentation`. |
+| Test thứ hai | 23 ảnh rác từ Openverse, 18 tác giả, không trùng TACO, 58 box ([`data/own_test/`](data/own_test/)). Chỉ dùng để đo. |
+| Phần tự làm | Gộp 60 lớp thành 5 loại; khôi phục nguồn (batch) để chia theo nguồn; soát nhãn TACO; tuyển chọn và gán nhãn tập test thứ hai. |
+| Riêng tư | Ảnh rác dưới đất, không có mặt người hay biển số nhận diện được (ảnh có biển số đã bị loại khi tuyển chọn). |
 
-**Phần mình tự làm** gồm ba việc: gộp lớp, khôi phục nguồn ảnh để chia dữ liệu cho đúng, và soát nhãn.
+**Gộp lớp** ([`docs/class-mapping.csv`](docs/class-mapping.csv)): chỉ vật tái chế phổ biến vào 4 loại tái chế; bao bì nhiều lớp, xốp, khăn giấy, đầu lọc thuốc lá, pin, giày, "Unlabeled litter" vào `khac`. Phân bố box ([`docs/class-distribution.csv`](docs/class-distribution.csv)):
 
-Mình chưa có ảnh tự chụp. Toàn bộ số liệu trong báo cáo đều đo trên ảnh TACO. Đây là điểm yếu lớn nhất của bài, mình viết kế hoạch bù ở mục 7.
+| loại | train | val | test | ảnh web |
+|---|---:|---:|---:|---:|
+| nhua | 1530 | 233 | 299 | 15 |
+| giay | 324 | 63 | 68 | 2 |
+| kim_loai | 438 | 60 | 46 | 4 |
+| thuy_tinh | 186 | 29 | 39 | 20 |
+| khac | 1068 | 268 | 133 | 17 |
 
-Về riêng tư: ảnh TACO chủ yếu là rác dưới đất, không thấy khuôn mặt hay biển số. Có vài ảnh lọt chân người chụp (như lỗi 3 ở mục 4).
+Lệch lớp: thuỷ tinh chỉ ~5% box train; chai nhựa (335 box) gấp 3 chai thuỷ tinh (104).
 
-**Gộp 60 lớp thành 5 loại.** 60 lớp của TACO quá chi tiết so với việc người dùng chỉ cần biết bỏ thùng nào, nên mình gộp lại theo vật liệu. Nguyên tắc của mình là chỉ những thứ tái chế phổ biến mới vào 4 loại tái chế; còn bao bì nhiều lớp (gói snack, túi giấy tráng nhựa), xốp, khăn giấy, đầu lọc thuốc lá, pin, giày và lớp "Unlabeled litter" thì vào `khac`. Bảng ánh xạ đầy đủ ở [`docs/class-mapping.csv`](docs/class-mapping.csv). Sau khi gộp, số box mỗi loại ([`docs/class-distribution.csv`](docs/class-distribution.csv)):
-
-| loại | train | val | test |
-|---|---:|---:|---:|
-| nhua | 1530 | 233 | 299 |
-| giay | 324 | 63 | 68 |
-| kim_loai | 438 | 60 | 46 |
-| thuy_tinh | 186 | 29 | 39 |
-| khac | 1068 | 268 | 133 |
-
-Nhìn bảng là thấy lệch: thuỷ tinh chỉ chiếm khoảng 5% số box train, và riêng chai nhựa (335 box) đã nhiều gấp ba chai thuỷ tinh (104 box). Chuyện này quay lại ở phần phân tích lỗi.
-
-**Khôi phục nguồn để chia dữ liệu.** Bản YOLO tải về đã đổi tên ảnh thành `img_0 … img_1499` và tự chia train/val/test ngẫu nhiên theo từng ảnh. Như vậy ảnh chụp cùng một đợt, cùng một chỗ có thể vừa nằm trong train vừa nằm trong test, và kết quả test sẽ đẹp hơn thực tế. TACO gốc thì chia ảnh theo `batch_1` đến `batch_15`, mỗi batch là một đợt thu thập, nên mình muốn chia theo batch. Mình đoán `img_<i>` chính là ảnh thứ i trong file `annotations.json` gốc của TACO, rồi kiểm lại từng ảnh: số box trong nhãn YOLO phải bằng số box gốc và tỉ lệ khung hình phải khớp. Cả 1500/1500 ảnh đều khớp, nên mình lấy batch của từng ảnh theo file gốc.
-
-Sau đó mình bỏ cách chia sẵn và chia lại theo batch. Batch val và test được chốt trước khi train; notebook sẽ dừng báo lỗi nếu một batch nằm ở hai tập ([`docs/split-manifest.csv`](docs/split-manifest.csv)):
+**Chia theo nguồn.** Bản YOLO tải về đã đổi tên ảnh thành `img_0…img_1499` và chia ngẫu nhiên theo ảnh, nên ảnh cùng đợt chụp có thể rơi vào cả train lẫn test. Giả thuyết `img_<i>` = ảnh thứ i trong `annotations.json` gốc được kiểm trên từng ảnh (số box và tỉ lệ khung hình): khớp **1500/1500**. Dữ liệu được chia lại theo batch TACO (mỗi batch là một đợt thu thập), chốt trước khi train; notebook báo lỗi nếu một batch nằm ở hai tập ([`docs/split-manifest.csv`](docs/split-manifest.csv)).
 
 | tập | batch | ảnh | box |
 |---|---|---:|---:|
@@ -43,39 +40,42 @@ Sau đó mình bỏ cách chia sẵn và chia lại theo batch. Batch val và te
 | val | 3, 10 | 197 | 653 |
 | test | 7, 14 | 227 | 585 |
 
-**Soát nhãn.** Vì không tự gán nên mình không có thời gian gán để ghi. Mình soát bằng cách vẽ nhãn sau khi chuyển đổi lên 6 ảnh train ngẫu nhiên ([`docs/label-check.jpg`](docs/label-check.jpg)) để chắc box nằm đúng vật và không bị lệch do ảnh xoay theo EXIF. Ngoài ra mình xem kỹ 12 ảnh test sai nhiều nhất ([`docs/errors/`](docs/errors/)). Mình chưa rà hết từng ảnh test. Trong lúc xem ảnh lỗi, mình thấy nhãn TACO có chỗ không nhất quán (lỗi 1 ở mục 4).
+**Soát nhãn TACO:** vẽ nhãn lên 6 ảnh train ngẫu nhiên ([`docs/label-check.jpg`](docs/label-check.jpg)), box khớp vật, không lệch do xoay EXIF. Xem 12 ảnh test lỗi nhiều nhất ([`docs/errors/`](docs/errors/)); phát hiện nhãn không nhất quán (lỗi 1). Chưa rà hết từng ảnh test TACO.
+
+**Tập ảnh web:**
+- *Nguồn:* Openverse (Flickr, Wikimedia), 12 truy vấn (vd. "litter plastic bottle", "beer bottles litter") → 128 ảnh → giữ 23. Loại ảnh có mặt người hoặc biển số, ảnh ghép, đống rác quá dày, đồ còn đang dùng.
+- *Giấy phép:* CC BY 2.0 (15), CC BY-SA 2.0/4.0 (6), CC0 (1), Public Domain Mark (1); tác giả và link gốc trong [`data/own_test/sources.csv`](data/own_test/sources.csv).
+- *Gán nhãn:* nhãn nháp bằng YOLO-World (zero-shot, độc lập với model được đo), sau đó sửa lớp, xoá box sai và thêm box thiếu trên từng ảnh. Ảnh vẽ nhãn: [`data/own_test/review/`](data/own_test/review/).
+- *Sửa nhãn sau lượt đo đầu:* bổ sung 10 vật thật bị sót (đầu lọc thuốc lá, mẩu rác nhỏ ở `web_036`, `web_047`), box vẽ theo quan sát chứ không lấy từ dự đoán. Kết quả trước khi sửa: [`docs/own-test-metrics-before-relabel.txt`](docs/own-test-metrics-before-relabel.txt).
 
 ## 3. Model và train
 
-Mình chọn detection chứ không phải classification, vì một ảnh rác thường có nhiều món khác loại và app cần đếm từng món.
+- **Bài toán:** detection 5 lớp, vì một ảnh có nhiều món khác loại và app cần đếm.
+- **Model:** YOLO26s (Ultralytics 8.4.225), fine-tune từ weights COCO (đã có chai, cốc; hợp với ~1.1k ảnh train). Dùng `s` thay vì `n` vì vật nhỏ, lẫn nền; app chụp ảnh tĩnh nên không cần realtime.
+- **Cấu hình:** `imgsz=1024`, `batch=8`, 80 epoch, `patience=20`, `cos_lr`, `close_mosaic=10`, `seed=0`; augmentation mặc định + `flipud=0.5` (ảnh chụp từ trên xuống không có chiều "lên").
+- **Vì sao 1024:** ảnh gốc tới ~4000 px, nhiều vật rất nhỏ (667 box đầu lọc thuốc lá, khoen lon, nắp chai). So với 640 ở mục 6.
+- **Checkpoint:** `best.pt` theo val, epoch 55 (val mAP50 = 0.314).
+- **Nơi train:** Kaggle, 1× Tesla T4, 61.9 phút.
+- **Log:** [`docs/train-log.csv`](docs/train-log.csv), [`docs/train-results.png`](docs/train-results.png), [`docs/run-config.json`](docs/run-config.json), notebook kèm output [`src/lab18.ipynb`](src/lab18.ipynb). Trọng số: [`models/final.pt`](models/final.pt) (20 MB).
 
-Model là YOLO26s của Ultralytics (bản 8.4.225), fine-tune từ weights đã train trên COCO. COCO đã có chai, cốc, nên bắt đầu từ đó hợp lý hơn train từ đầu khi chỉ có khoảng 1.1 nghìn ảnh train. Mình dùng bản `s` thay vì `n` vì rác thường nhỏ và lẫn vào nền; app chỉ xử lý ảnh chụp tĩnh nên không cần tốc độ realtime.
-
-Cấu hình cuối cùng:
-- `imgsz=1024`, `batch=8`, tối đa 80 epoch, dừng sớm nếu 20 epoch không cải thiện, `cos_lr`, `close_mosaic=10`, `seed=0`.
-- Augmentation giữ mặc định (mosaic, đổi màu HSV, lật ngang), thêm lật dọc (`flipud=0.5`) vì ảnh rác chụp từ trên xuống thì không có chiều nào là "lên".
-
-Lý do chọn ảnh 1024: ảnh gốc TACO to tới khoảng 4000 px, mà rất nhiều vật lại bé (riêng đầu lọc thuốc lá đã có 667 box, chưa kể khoen lon, nắp chai). Lần đầu mình train ở 640 thì kết quả kém hơn; phần so sánh ở mục 6.
-
-Ultralytics tự giữ checkpoint tốt nhất theo val. Ở lượt cuối, đó là epoch 55 với val mAP50 = 0.314. Train loss vẫn giảm tới epoch 80, nhưng val mAP gần như đi ngang từ khoảng epoch 55.
-
-Mình train trên Kaggle với 1 GPU Tesla T4, mất 61.9 phút. Log ở [`docs/train-log.csv`](docs/train-log.csv) và [`docs/train-results.png`](docs/train-results.png), cấu hình ở [`docs/run-config.json`](docs/run-config.json). Notebook đã chạy (còn nguyên output) là [`src/lab18.ipynb`](src/lab18.ipynb). Trọng số là [`models/final.pt`](models/final.pt) (20 MB).
-
-**Chọn ngưỡng confidence trên val.** Mình cho model dự đoán toàn bộ ảnh val một lần ở confidence rất thấp, rồi thử lần lượt các ngưỡng từ 0.05 đến 0.90. Ở mỗi ngưỡng, một dự đoán được tính là đúng nếu cùng lớp và có IoU ≥ 0.5 với nhãn thật ([`docs/val-threshold-sweep.csv`](docs/val-threshold-sweep.csv), [`docs/val-threshold.png`](docs/val-threshold.png)). Ngưỡng cho F1 cao nhất là 0.15 (val P = 0.375, R = 0.372, F1 = 0.374), mình lưu vào [`models/conf.txt`](models/conf.txt). Thật ra F1 gần như không đổi (0.36–0.37) trong khoảng ngưỡng 0.15–0.35. Tăng ngưỡng thì bớt báo nhầm nhưng lại bỏ sót nhiều hơn, nên mình giữ ngưỡng thấp và để app cảnh báo những món không chắc.
+**Ngưỡng chọn trên val:** dự đoán val một lần ở conf 0.01, quét ngưỡng 0.05–0.90 ([`docs/val-threshold-sweep.csv`](docs/val-threshold-sweep.csv), [`docs/val-threshold.png`](docs/val-threshold.png)). Chọn **0.15** theo F1 cao nhất (val P = 0.375, R = 0.372, F1 = 0.374), lưu ở [`models/conf.txt`](models/conf.txt). F1 gần như phẳng (0.36–0.37) trong khoảng 0.15–0.35; giữ ngưỡng thấp để ít bỏ sót, bù bằng cảnh báo "không chắc" trong app.
 
 ## 4. Đo trung thực
 
 Kết quả test: F1 = 0.358
 
-Mình chỉ chạy đo test sau khi đã chốt model (`models/final.pt`), ngưỡng 0.15 và cỡ ảnh 1024. Tập test có 227 ảnh và 585 box, thuộc batch 7 và 14; model chưa thấy ảnh nào của hai batch này. Log ở [`docs/test-metrics.txt`](docs/test-metrics.txt), còn danh sách từng lỗi ở [`docs/test-errors.csv`](docs/test-errors.csv).
+Đo một lần sau khi chốt `models/final.pt`, ngưỡng 0.15, imgsz 1024. Log: [`docs/test-metrics.txt`](docs/test-metrics.txt), [`docs/test-errors.csv`](docs/test-errors.csv), [`docs/own-test-metrics.txt`](docs/own-test-metrics.txt), [`docs/own-test-errors.csv`](docs/own-test-errors.csv).
 
-| chỉ số trên test (ngưỡng 0.15, IoU 0.5) | giá trị |
-|---|---|
-| Precision | 0.307 (TP 251, FP 566) |
-| Recall | 0.429 (FN 334) |
-| F1 | 0.358 (mục tiêu 0.6, chưa đạt) |
-| Sai số đếm | 3.01 món/ảnh (mục tiêu ≤ 1, chưa đạt) |
-| mAP50 / mAP50-95 (Ultralytics) | 0.272 / 0.217 |
+| chỉ số (ngưỡng 0.15, IoU 0.5) | Test TACO (227 ảnh, 585 box) | Ảnh web (23 ảnh, 58 box) |
+|---|---|---|
+| Precision | 0.307 (TP 251, FP 566) | 0.329 (TP 24, FP 49) |
+| Recall | 0.429 (FN 334) | 0.414 (FN 34) |
+| F1 | **0.358** | **0.366** |
+| Sai số đếm (món/ảnh) | 3.01 | 3.09 |
+| mAP50 / mAP50-95 | 0.272 / 0.217 | – |
+| Ảnh đếm đúng hoàn toàn | – | 0/23 |
+
+Theo lớp trên test TACO:
 
 | loại | TP | FP | FN | P | R |
 |---|---:|---:|---:|---:|---:|
@@ -85,105 +85,104 @@ Mình chỉ chạy đo test sau khi đã chốt model (`models/final.pt`), ngư�
 | thuy_tinh | 2 | 6 | 37 | 0.250 | 0.051 |
 | khac | 53 | 252 | 80 | 0.174 | 0.398 |
 
-F1 trên val (0.374) và trên test (0.358) khá gần nhau, nên mình nghĩ việc chọn cấu hình trên val không bị "khớp riêng" với val.
+Val F1 0.374 ≈ test F1 0.358 ≈ ảnh web F1 0.366: không có dấu hiệu khớp riêng với val hay riêng với kiểu ảnh TACO. Ảnh web trước khi bổ sung nhãn sót: F1 = 0.314 (48 box).
 
-Dưới đây là bốn lỗi mình thấy đáng nói nhất. Cách đọc ảnh: khung xanh lá là món model tìm đúng, khung đỏ là báo nhầm hoặc nhầm loại (có ghi confidence), khung vàng là món model bỏ sót.
+**Phân tích lỗi** (xanh lá: nhãn thật; đỏ: báo nhầm/sai lớp kèm confidence; vàng: bỏ sót):
 
-**Lỗi 1: thuỷ tinh vỡ, và nhãn không nhất quán.** Ở ảnh [`taco_batch_14_img_598`](docs/errors/taco_batch_14_img_598.jpg), model bỏ sót 26 box thuỷ tinh. Nhìn kỹ thì đống mảnh chai vỡ được gán nhãn từng mảnh một, lại thêm một box lớn bao cả vùng. Chỉ riêng ảnh này đã chiếm 26/37 lần bỏ sót thuỷ tinh trên test, nên con số recall 0.05 của thuỷ tinh bị một ảnh kéo xuống rất nhiều. Tuy vậy, bỏ ảnh này ra thì model vẫn sót 11 box thuỷ tinh khác, nghĩa là lớp này yếu thật. Nếu tự gán nhãn, mình sẽ quy ước một box cho cả cụm mảnh vỡ, và chắc chắn phải có thêm ảnh thuỷ tinh.
+| # | Ảnh | Lỗi | Nguyên nhân | Hướng sửa |
+|---|---|---|---|---|
+| 1 | [`taco_batch_14_img_598`](docs/errors/taco_batch_14_img_598.jpg) | Sót 26 box thuỷ tinh vỡ (26/37 lần sót thuỷ tinh của test) | Nhãn không nhất quán: từng mảnh vỡ + một box lớn bao cả vùng. Bỏ ảnh này vẫn sót 11 box thuỷ tinh | Quy ước 1 box/cụm mảnh vỡ; thêm ảnh thuỷ tinh |
+| 2 | [`taco_batch_14_img_582`](docs/errors/taco_batch_14_img_582.jpg) | Chai bia thuỷ tinh bị đoán `khac` (0.87), `nhua` (0.62); sót 3 chai | Chai nhựa gấp 3 chai thuỷ tinh trong train | Thêm ảnh chai thuỷ tinh (chai bia, nước ngọt VN) |
+| 3 | [`taco_batch_14_img_523`](docs/errors/taco_batch_14_img_523.jpg) | Dép đang mang bị báo `khac` (0.65); túi giấy bị nhiều box khác lớp chồng nhau | Lớp "Shoe" nằm trong `khac`; NMS chỉ lọc trùng trong cùng lớp | Bỏ "Shoe"; thử `agnostic_nms` |
+| 4 | [`taco_batch_7_img_1224`](docs/errors/taco_batch_7_img_1224.jpg) | Sót 6 món nhựa nhỏ; cây tre báo `nhua` (0.77) | Chụp xa, vật nhỏ lẫn nền | Ngoài kịch bản app (chụp gần) |
+| 5 | [`web_044`](docs/own-test-errors/web_044.jpg) | Chai thuỷ tinh rõ nét bị đoán `kim_loai` (0.85); cả tập ảnh web sót 15/20 thuỷ tinh | Như lỗi 2, xác nhận trên nguồn ảnh khác | Như lỗi 2 |
+| 6 | [`web_104`](docs/own-test-errors/web_104.jpg) | 1 chai nhựa bị đếm thành 3 món | 2 box trùng cùng lớp (0.47, 0.30) lệch nhau nên lọt qua NMS | Hạ IoU của NMS / `agnostic_nms`, chọn trên val |
+| 7 | [`web_047`](docs/own-test-errors/web_047.jpg) | Watermark "JoeGoaUk" báo `nhua` (0.31); nắp chai tách thành món riêng (0.55), tương tự `web_001` | Chữ in giống bao bì; TACO gán nắp riêng, nhãn ảnh web gán chai kèm nắp | Gộp nắp vào chai trong nhãn |
+| 8 | [`web_033`](docs/own-test-errors/web_033.jpg) | Thẻ cắm chậu cây báo `giay` (0.85) + `kim_loai` (0.51); nhãn cổ chai bia báo 2 lần, thân chai bị sót → app báo 4 món thay vì 1 | Vật có chữ in bị coi là bao bì; box khác lớp không bị lọc (như lỗi 3) | Như lỗi 3 |
 
 ![Lỗi 1](docs/errors/taco_batch_14_img_598.jpg)
-
-**Lỗi 2: chai thuỷ tinh bị nhận là nhựa hoặc "khác".** Ở ảnh [`taco_batch_14_img_582`](docs/errors/taco_batch_14_img_582.jpg), mấy chai bia thuỷ tinh màu nâu bị đoán là `khac` (0.87) và `nhua` (0.62), còn 3 chai thì bị bỏ sót hẳn. Mình đoán nguyên nhân là trong tập train, chai nhựa nhiều gấp ba chai thuỷ tinh, nên model học kiểu "thấy hình cái chai thì là nhựa". Cũng trong ảnh này, một mảnh lon màu trắng và một sợi kim loại bị bỏ sót. Với app, đây là lỗi mình lo nhất, vì thuỷ tinh bỏ nhầm thùng thì dễ vỡ, nguy hiểm cho người thu gom. Cách sửa hợp lý nhất là thêm ảnh chai thuỷ tinh, nhất là chai bia, chai nước ngọt hay gặp ở Việt Nam.
-
 ![Lỗi 2](docs/errors/taco_batch_14_img_582.jpg)
-
-**Lỗi 3: dép đang mang bị coi là rác, và một món bị đếm thành nhiều món.** Ở ảnh [`taco_batch_14_img_523`](docs/errors/taco_batch_14_img_523.jpg), chiếc dép trên chân người chụp bị báo là `khac` (0.65). Chuyện này cũng dễ hiểu, vì TACO có lớp "Shoe" và mình đã xếp nó vào `khac`. Lỗi thứ hai trong ảnh này đáng chú ý hơn: trên cái túi giấy, model đặt nhiều box chồng lên nhau nhưng mỗi box một loại (nhựa, khác, giấy). Bước lọc box trùng (NMS) mặc định chỉ lọc trong cùng một lớp nên không loại được những box này, và app sẽ đếm một món thành mấy món. Hướng sửa: bỏ lớp "Shoe" khỏi nhãn, và thử NMS không phân lớp (`agnostic_nms`), có so trên val.
-
 ![Lỗi 3](docs/errors/taco_batch_14_img_523.jpg)
-
-**Lỗi 4: chụp từ xa, vật nhỏ lẫn vào nền.** Ảnh [`taco_batch_7_img_1224`](docs/errors/taco_batch_7_img_1224.jpg) chụp rác trôi giữa đám bèo từ khá xa. Model bỏ sót 6 món nhựa nhỏ, lại báo một cây tre trắng là nhựa (0.77). Kiểu ảnh này không giống cách người dùng app sẽ chụp (chụp gần đống rác của mình), nhưng TACO có rất nhiều ảnh như vậy nên chúng kéo số đo xuống.
-
 ![Lỗi 4](docs/errors/taco_batch_7_img_1224.jpg)
+![Lỗi 5](docs/own-test-errors/web_044.jpg)
+![Lỗi 6](docs/own-test-errors/web_104.jpg)
+![Lỗi 7](docs/own-test-errors/web_047.jpg)
+![Lỗi 8](docs/own-test-errors/web_033.jpg)
 
-**Phép đo này có mấy giới hạn mình muốn nói rõ:**
-- Tập test chỉ có ảnh TACO chụp ngoài trời ở nước ngoài, không có ảnh căng tin hay rác ở Việt Nam. Nên con số trên chưa trả lời được câu hỏi app có chạy tốt ở căng tin hay không.
-- Test chỉ có 227 ảnh từ 2 batch. Vài ảnh nhiều box (như lỗi 1) đủ sức làm lệch số của cả một lớp, nhất là thuỷ tinh vốn chỉ có 39 box.
-- Nhãn test lấy nguyên từ TACO, mình chưa rà lại từng ảnh.
-- Mình ghép dự đoán với nhãn theo IoU ≥ 0.5. Một box đúng vật nhưng lệch nhiều vẫn bị tính thành một lần báo nhầm cộng một lần bỏ sót.
+**Giới hạn của phép đo:**
+- Cả hai tập test đều là ảnh nước ngoài, chưa có ảnh căng tin hay rác Việt Nam → chưa đo đúng kịch bản app.
+- Test TACO 227 ảnh từ 2 batch; vài ảnh nhiều box (lỗi 1) làm lệch số theo lớp. Ảnh web chỉ 58 box; giấy (2) và kim loại (4) quá ít để kết luận theo lớp.
+- Nhãn test TACO lấy nguyên bản, chưa rà từng ảnh. Nhãn ảnh web được bổ sung một lần sau khi xem ảnh lỗi (giữ cả số trước khi sửa).
+- Ghép theo IoU ≥ 0.5: box đúng vật nhưng lệch nhiều bị tính là 1 FP + 1 FN.
+- Cột `sai_lop` trong `docs/test-errors.csv` gộp cả box trùng cùng lớp; `src/eval_own.py` đã tách thành `trung_lap` (2/49 FP trên ảnh web). P/R/F1 không bị ảnh hưởng.
 
 ## 5. App
 
-App nằm ở [`src/app.py`](src/app.py), chạy được theo hai cách: giao diện web bằng Gradio (tải ảnh lên hoặc chụp bằng webcam) và dòng lệnh. App dùng kết quả model như sau:
+[`src/app.py`](src/app.py): giao diện web Gradio (tải ảnh hoặc webcam) và CLI.
 
-1. Xử lý ảnh giống hệt lúc đo test: xoay theo EXIF, thu cạnh dài về 1280 px, rồi dự đoán ở cỡ 1024 với ngưỡng 0.15 đọc từ `models/conf.txt`. Bước này mình suýt làm sai. Bản đầu tiên của app đưa thẳng ảnh gốc 3024×4032 vào model, và trên ảnh `img_537` nó nhận cái lon thành hai món (`kim_loai` 0.29 và `giay` 0.38 chồng lên nhau), trong khi lúc đo test ảnh này hoàn toàn đúng. Sửa cho app xử lý ảnh giống notebook thì kết quả khớp lại.
-2. Đếm số món theo từng loại rồi gộp thành câu "x món bỏ thùng TÁI CHẾ, y món bỏ thùng CÒN LẠI", kèm một mẹo nhỏ cho từng loại (chai nhựa thì tráng sạch, bóp dẹt; thuỷ tinh vỡ thì gói lại...).
-3. Món nào có confidence dưới 0.30 (tức ngưỡng cộng thêm 0.15) thì app nhắc "model không chắc, nhìn lại trước khi bỏ". Mình đặt ngưỡng thấp để ít bỏ sót, và dùng cảnh báo này để bù cho việc báo nhầm khá nhiều.
-4. App luôn nhắc rằng model hay bỏ sót thuỷ tinh và vật rất nhỏ, vì đó là điểm yếu đã đo được ở mục 4.
+1. **Tiền xử lý giống lúc đo:** xoay theo EXIF, thu cạnh dài về 1280 px, dự đoán imgsz 1024, ngưỡng từ `models/conf.txt`. Bản đầu đưa thẳng ảnh 3024×4032 vào model và đếm một cái lon thành 2 món (`img_537`); sau khi đồng bộ tiền xử lý, kết quả khớp lúc đo.
+2. **Đếm** theo 5 loại → "x món bỏ thùng TÁI CHẾ, y món bỏ thùng CÒN LẠI", kèm mẹo cho từng loại.
+3. **Cảnh báo** món có confidence < 0.30 (ngưỡng + 0.15): "model không chắc, nhìn lại trước khi bỏ".
+4. Nhắc điểm yếu đã đo: hay sót thuỷ tinh và vật rất nhỏ.
 
-Demo nằm trong `docs/demo/`. Mình chạy app bằng dòng lệnh (`python src/app.py --image ...`, chạy CPU) trên hai ảnh thuộc tập test, tải bản gốc từ đường dẫn trong `annotations.json` của TACO. Thư mục có ảnh kết quả và đoạn hướng dẫn app in ra cho mỗi ảnh:
+Demo: `docs/demo/` (ảnh kết quả + văn bản app in ra, chạy CLI trên CPU):
+- [`taco_batch_14_img_537`](docs/demo/taco_batch_14_img_537-ket-qua.jpg): đúng, "2 × Kim loại" (lon + khoen lon).
+- [`taco_batch_14_img_582`](docs/demo/taco_batch_14_img_582-ket-qua.jpg): sai (lỗi 2), "6 × Nhựa, 3 × Khác" trong khi phần lớn là chai thuỷ tinh.
 
-- [`taco_batch_14_img_537`](docs/demo/taco_batch_14_img_537-ket-qua.jpg): app làm đúng. Nó trả lời "Thấy 2 món: 2 bỏ thùng TÁI CHẾ… 2 × Kim loại", đúng là một cái lon và một cái khoen lon.
-- [`taco_batch_14_img_582`](docs/demo/taco_batch_14_img_582-ket-qua.jpg): app làm sai, chính là ảnh ở lỗi 2. App bảo có "6 × Nhựa, 3 × Khác" trong khi phần lớn là chai bia thuỷ tinh, và cảnh báo "không chắc" chỉ bắt được 2 món. Mình để ảnh này vào demo vì đây đúng là kiểu sai người dùng sẽ gặp.
+![Demo](docs/demo/taco_batch_14_img_537-ket-qua.jpg)
 
-![Demo app chạy đúng](docs/demo/taco_batch_14_img_537-ket-qua.jpg)
-
-Giao diện web (`python src/app.py`) mình đã chạy thử, mở được ở `http://127.0.0.1:7860`. Ảnh [`docs/notebook-demo.png`](docs/notebook-demo.png) là cùng logic đó chạy ngay trong notebook.
+Giao diện web đã chạy thử tại `http://127.0.0.1:7860`. [`docs/notebook-demo.png`](docs/notebook-demo.png): cùng logic chạy trong notebook.
 
 ## 6. Thử nghiệm thêm (tuỳ chọn)
 
-Mình chỉ đổi một thứ là cỡ ảnh, từ 640 lên 1024. Split, seed, model gốc và số epoch giữ nguyên, và mình quyết định chọn bản nào dựa trên val. Chi tiết ở [`docs/experiments.md`](docs/experiments.md).
+Đổi một yếu tố: cỡ ảnh 640 → 1024; giữ nguyên split, seed, model gốc, số epoch; chọn theo val ([`docs/experiments.md`](docs/experiments.md)).
 
-| bản | đổi gì | val mAP50 | val F1 @0.15 | val sai số đếm | test mAP50 | test F1 | thời gian train |
+| bản | đổi gì | val mAP50 | val F1 @0.15 | val sai số đếm | test mAP50 | test F1 | train |
 |---|---|---:|---:|---:|---:|---:|---:|
 | v1 | imgsz 640, batch 16 | 0.254 | 0.324 | 3.36 | 0.199 | 0.316 | 23 phút |
-| v2 (bản nộp) | imgsz 1024, batch 8 | 0.314 | 0.374 | 2.91 | 0.272 | 0.358 | 62 phút |
+| v2 (nộp) | imgsz 1024, batch 8 | 0.314 | 0.374 | 2.91 | 0.272 | 0.358 | 62 phút |
 
-v2 tốt hơn ở mọi chỉ số trên val nên mình chọn v2, chấp nhận thời gian train gấp gần ba lần. Trên test, recall tăng ở các loại có nhiều vật nhỏ (kim loại 0.39 → 0.50, nhựa 0.47 → 0.53), đúng như mình mong khi tăng độ phân giải. Riêng thuỷ tinh vẫn đứng yên ở 0.05, nên mình nghĩ vấn đề của thuỷ tinh nằm ở dữ liệu chứ không phải ở độ phân giải.
+v2 tốt hơn ở mọi chỉ số val. Recall test tăng ở lớp có vật nhỏ (kim loại 0.39 → 0.50, nhựa 0.47 → 0.53), thuỷ tinh giữ nguyên 0.05 → vấn đề của thuỷ tinh là dữ liệu, không phải độ phân giải.
 
-Có một điều mình cần nói thẳng: tập test đã được đo cả sau v1 lẫn sau v2. Lý do mình chuyển sang 1024 là chuyện vật nhỏ, mình đã nghĩ tới từ trước khi xem test, và quyết định cuối cùng dựa trên val. Nhưng mình vẫn ghi ra để người đọc tự đánh giá. Ngoài ra, output gốc của lượt v1 bị ghi đè khi mình chạy v2; số của v1 trong bảng được chép lại từ các file output của lượt đó trước khi bị ghi đè. Muốn chạy lại v1 thì chỉ cần đặt `IMGSZ = 640` và `BATCH = 16` trong notebook.
+Ghi chú: test được đo sau cả v1 và v2; lý do đổi (vật nhỏ) có từ trước và quyết định dựa trên val. Output gốc của v1 bị ghi đè khi chạy v2, số v1 được chép lại từ output đó trước khi ghi đè; tái tạo bằng `IMGSZ = 640`, `BATCH = 16`.
 
 ## 7. Hạn chế và bước tiếp
 
-Nếu đem app ra căng tin ngay bây giờ, mình đoán nó sẽ hỏng ở mấy chỗ sau:
+**Hạn chế:**
+- Chưa thấy rác Việt Nam (khay cơm, hộp xốp, ly trà sữa, túi nilon); hiệu năng ở căng tin chưa đo.
+- Thuỷ tinh gần như luôn sai (recall 0.05 TACO, 0.25 ảnh web); vật nhỏ hay bị sót.
+- Đếm trùng khi box chồng nhau (lỗi 3, 6, 8); giày, watermark, vật có chữ in bị coi là rác.
+- Cách gộp lớp chưa đối chiếu với đơn vị thu gom của trường.
 
-- Model chỉ mới thấy rác ngoài trời ở nước ngoài, chưa thấy khay cơm, hộp xốp, ly trà sữa hay túi nilon ở Việt Nam. Mình chưa đo được app chạy ở căng tin ra sao, và nhiều khả năng kém hơn số ở mục 4.
-- Thuỷ tinh gần như luôn bị bỏ sót hoặc nhận nhầm (recall 0.05), vật nhỏ cũng hay bị sót.
-- Một món có thể bị đếm thành nhiều món khi các box khác loại chồng lên nhau (lỗi 3).
-- Chân hay giày của người dùng lọt vào khung hình có thể bị tính là rác.
-- Thế nào là "tái chế được" còn tuỳ đơn vị thu gom. Cách mình gộp lớp là một lựa chọn, mình chưa hỏi lại bên thu gom rác của trường.
-
-Nếu có thêm một tuần, mình sẽ làm theo thứ tự này:
-
-1. Tự chụp 200–300 ảnh rác ở căng tin và ký túc xá, chia thành 4–6 buổi chụp khác nhau. Mỗi buổi là một nguồn; giữ nguyên 1–2 buổi làm test. Gán nhãn nháp bằng chính model hiện tại (có sẵn ô cuối notebook), sau đó sửa tay toàn bộ và rà kỹ từng ảnh test. Con số đo trên ảnh tự chụp mới thật sự trả lời được câu hỏi app có dùng được hay không.
-2. Đổi sang 3 nhóm theo cách phân loại của Luật Bảo vệ môi trường 2020: tái chế được, thực phẩm, còn lại. Hiện test có 164 lần nhầm loại; nếu gộp nhựa, giấy, kim loại và thuỷ tinh thành một nhóm thì nhầm lẫn giữa chúng không còn là lỗi nữa, vì đằng nào cũng vào cùng một thùng. Cách chia này cũng khớp với thùng ngoài đời hơn. Nhóm thực phẩm thì phải lấy từ ảnh tự chụp, vì TACO gần như không có.
-3. Bỏ hai lớp "Shoe" và "Unlabeled litter" khỏi nhãn, thử thêm `agnostic_nms`, và chọn trên val.
-4. So với một model zero-shot làm mốc (YOLO-World hoặc Grounding DINO với prompt kiểu "plastic bottle, can, paper..."), chốt cấu hình cả hai trên val rồi đo trên cùng tập test.
+**Nếu có thêm một tuần:**
+1. Chụp 200–300 ảnh ở căng tin, ký túc xá theo 4–6 buổi; giữ 1–2 buổi làm test; gán nhãn và rà từng ảnh test.
+2. Chuyển sang 3 nhóm theo Luật Bảo vệ môi trường 2020 (tái chế được / thực phẩm / còn lại): nhầm lẫn giữa các loại tái chế không còn là lỗi, khớp thùng thực tế.
+3. Bỏ lớp "Shoe", "Unlabeled litter"; gộp nắp vào chai; thử `agnostic_nms`; chọn trên val.
+4. So với baseline zero-shot (YOLO-World / Grounding DINO), chốt cả hai trên val, đo cùng test.
 
 ## 8. Cách chạy lại
 
-**Train và đo trên Kaggle.** Notebook [`src/lab18.ipynb`](src/lab18.ipynb) chạy trọn từ đầu đến cuối: chuẩn bị dữ liệu, train, chọn ngưỡng trên val, đo test, xuất ảnh lỗi rồi đóng gói kết quả.
+**Train và đo test TACO (Kaggle)** – notebook [`src/lab18.ipynb`](src/lab18.ipynb):
+1. Kaggle → *File → Import notebook* → `src/lab18.ipynb`.
+2. *Add Input*: output notebook `ossamaelhakk/taco-trash-dataset-d-tection-segmentation` (thư mục `taco_yolo/`; tự tìm `data.yaml`, hoặc đặt `TACO_YOLO` ở ô 1). Bản gốc `kneroma/tacotrashdataset` cũng chạy được.
+3. *Settings*: GPU T4, Internet On (cài ultralytics, tải weights và `annotations.json` gốc).
+4. *Run All* (~70 phút) → tải `submit.zip`, giải nén `models/` và `docs/` vào gốc repo.
 
-1. Tạo notebook mới trên Kaggle, vào *File → Import notebook* và chọn `src/lab18.ipynb`.
-2. *Add Input*: thêm output của notebook `ossamaelhakk/taco-trash-dataset-d-tection-segmentation` (có thư mục `taco_yolo/`). Notebook tự tìm `data.yaml`, hoặc bạn có thể đặt đường dẫn vào biến `TACO_YOLO` ở ô 1. Dùng bản gốc `kneroma/tacotrashdataset` (có `annotations.json`) cũng chạy được.
-3. Trong *Settings*: chọn GPU T4 và bật Internet. Cần Internet để cài ultralytics, tải weights, và tải `annotations.json` gốc để khôi phục batch.
-4. *Run All*, mất khoảng 70 phút. Xong thì tải `submit.zip` ở tab Output, giải nén `models/` và `docs/` vào gốc repo.
+Cấu hình ở ô 0: `IMGSZ = 1024`, `BATCH = 8`, `EPOCHS = 80`, `SEED = 0`, `VAL_BATCHES = ["batch_3", "batch_10"]`, `TEST_BATCHES = ["batch_7", "batch_14"]`. Số có thể lệch nhẹ do GPU không hoàn toàn tất định.
 
-Các cấu hình nằm ở ô 0: `IMGSZ = 1024`, `BATCH = 8`, `EPOCHS = 80`, `SEED = 0`, `VAL_BATCHES = ["batch_3", "batch_10"]`, `TEST_BATCHES = ["batch_7", "batch_14"]`. Chạy lại có thể ra số hơi khác một chút vì GPU không hoàn toàn tất định.
-
-**Chạy app trên máy (CPU cũng được).** Trọng số `models/final.pt` và ngưỡng `models/conf.txt` đã có sẵn trong repo.
+**App và đo tập ảnh web (máy cá nhân, CPU được)** – `models/final.pt`, `models/conf.txt`, `data/own_test/` có sẵn trong repo:
 
 ```sh
 python -m venv .venv
 # Windows: .venv\Scripts\activate   |   macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements.txt
 
-python src/app.py                                   # web: mở http://127.0.0.1:7860
-python src/app.py --image duong/dan/anh.jpg         # dòng lệnh: in hướng dẫn, lưu ảnh kết quả vào docs/demo/
+python src/app.py                             # web: http://127.0.0.1:7860
+python src/app.py --image duong/dan/anh.jpg   # CLI: lưu kết quả vào docs/demo/
+python src/eval_own.py                        # đo tập ảnh web -> docs/own-test-metrics.txt
 ```
 
-Trên Windows, nếu tên thư mục repo dài quá thì nên tạo môi trường trong `%TEMP%` như hướng dẫn trong [README](README.md#môi-trường-python-trên-windows).
-
-**Kiểm định dạng bài nộp:**
+Windows: nếu đường dẫn repo dài, tạo môi trường trong `%TEMP%` theo [README](README.md#môi-trường-python-trên-windows).
 
 ```sh
 python verify.py

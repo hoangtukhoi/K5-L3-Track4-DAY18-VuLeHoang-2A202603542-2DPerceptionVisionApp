@@ -1,0 +1,11 @@
+Tập: data/own_test (23 ảnh, 58 box) | model: models/final.pt | ngưỡng 0.15 (chọn trên val TACO) | imgsz 1024 | IoU khớp 0.5
+Precision = 0.329, Recall = 0.414, F1 = 0.366, sai_so_dem_moi_anh = 3.09  (TP=24 FP=49 FN=34)
+Ảnh app đếm đúng hoàn toàn (không lỗi nào): 0/23
+
+Theo lớp:
+            TP  FP  FN      P      R
+nhua        11  22   4  0.333  0.733
+giay         1   7   1  0.125  0.500
+kim_loai     2  13   2  0.133  0.500
+thuy_tinh    5   1  15  0.833  0.250
+khac         5   6  12  0.455  0.294
