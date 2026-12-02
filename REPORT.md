@@ -9,7 +9,7 @@ Trước khi train, mình đặt ra hai con số để tự hỏi "app này có 
 - F1 ≥ 0.6. Mình chọn F1 chứ không ưu tiên riêng precision hay recall vì bỏ sót một món hay báo nhầm một món thì người dùng đều bỏ sai thùng như nhau.
 - Sai số đếm ≤ 1 món mỗi ảnh, tức là cộng chênh lệch giữa số món app đếm và số món thật qua cả 5 loại.
 
-Nói luôn kết quả: chưa đạt. F1 trên test là 0.358 và app đếm lệch trung bình 3 món mỗi ảnh (chi tiết ở mục 4). Với bản hiện tại, app chỉ nên dùng như một gợi ý, người dùng vẫn phải nhìn lại.
+ Kết quả: chưa đạt. F1 trên test là 0.358 và app đếm lệch trung bình 3 món mỗi ảnh (chi tiết ở mục 4). Với bản hiện tại, app chỉ nên dùng như một gợi ý, người dùng vẫn phải nhìn lại.
 
 ## 2. Dữ liệu (data card)
 
